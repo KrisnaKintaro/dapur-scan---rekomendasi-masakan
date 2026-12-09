@@ -812,7 +812,13 @@ body {
 
 .toolbar-secondary {
   display: flex;
+  align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
+}
+
+.toolbar-secondary .btn {
+  padding-inline: clamp(12px, 2vw, 18px);
 }
 
 /* ==================== ACCORDION (GRID-TEMPLATE-ROWS 300ms) ==================== */
@@ -1804,6 +1810,24 @@ body {
     right: 16px;
     max-width: none;
   }
+
+  #cameraToolbar .btn-grow {
+    flex: 1 1 100%;
+  }
+
+  .toolbar-secondary {
+    width: 100%;
+    display: flex;
+    gap: 6px;
+  }
+
+  .toolbar-secondary .btn {
+    flex: 1 1 0;
+    min-width: var(--touch-min);
+    padding-inline: 8px;
+    gap: 5px;
+    font-size: var(--fs-sm);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1815,4 +1839,15 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+.btn-flash-on {
+  background: var(--warn-bg);
+  border-color: var(--warn-border);
+  color: var(--warn-text);
+  box-shadow: 0 4px 14px rgba(240, 194, 107, 0.28);
+}
+
+.btn-flash-on:hover:not(:disabled) {
+  border-color: var(--warn-text);
 }

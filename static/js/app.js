@@ -39,6 +39,8 @@
     clock: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
     flame: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`,
     users: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+    zap: `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
+    zapOff: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="12.41 6.75 13 2 10.57 4.92"/><polyline points="18.57 12.91 21 10 15.66 10"/><polyline points="8 8 3 14 12 14 11 22 16 16"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`,
   };
 
   // State & Resource Registry (Zero Memory Leak Protocol)
@@ -64,6 +66,8 @@
     loadingStageTimerId: null,
     loadingClockTimerId: null,
     loadingStartedAt: 0,
+    torchSupported: false,
+    torchOn: false,
   };
 
   const controllers = {
@@ -196,6 +200,9 @@
     modalImage: document.getElementById("modalImage"),
     btnCloseModal: document.getElementById("btnCloseModal"),
     toastContainer: document.getElementById("toastContainer"),
+    btnToggleFlash: document.getElementById("btnToggleFlash"),
+    flashLabel: document.getElementById("flashLabel"),
+    flashIcon: document.getElementById("flashIcon"),
   };
 
   // ==================== UTILITAS AMAN ====================
@@ -491,6 +498,56 @@
     return devices[0].deviceId;
   }
 
+  function updateFlashButtonUI() {
+    if (!el.btnToggleFlash) return;
+    el.btnToggleFlash.classList.toggle("hidden", !state.torchSupported);
+    el.btnToggleFlash.classList.toggle("btn-flash-on", state.torchOn);
+    el.btnToggleFlash.setAttribute("aria-pressed", String(state.torchOn));
+    if (el.flashIcon) {
+      el.flashIcon.innerHTML = state.torchOn ? SVG.zap : SVG.zapOff;
+    }
+    if (el.flashLabel) {
+      el.flashLabel.textContent = "Flash";
+    }
+  }
+
+  function syncTorchCapability(stream) {
+    state.torchSupported = false;
+    state.torchOn = false;
+
+    const track = stream?.getVideoTracks?.()[0];
+    if (track && typeof track.getCapabilities === "function") {
+      try {
+        const caps = track.getCapabilities();
+        state.torchSupported = Boolean(caps && caps.torch);
+      } catch (_) {
+        state.torchSupported = false;
+      }
+    }
+    updateFlashButtonUI();
+  }
+
+  async function handleToggleFlash() {
+    const track = state.stream?.getVideoTracks?.()[0];
+    if (!track || !state.torchSupported) {
+      showToast("Kamera atau browser ini tidak mendukung lampu flash.", { type: "error" });
+      return;
+    }
+
+    const nextState = !state.torchOn;
+    try {
+      await track.applyConstraints({
+        advanced: [{ torch: nextState }],
+      });
+      state.torchOn = nextState;
+      updateFlashButtonUI();
+    } catch (_) {
+      state.torchOn = false;
+      updateFlashButtonUI();
+      showToast("Gagal mengubah lampu flash kamera.", { type: "error" });
+    }
+  }
+
   async function startCamera(requestedDeviceId = "") {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       showToast("Browser belum mendukung kamera di alamat ini (pakai localhost atau HTTPS). Gunakan tab Upload Foto.", {
@@ -545,6 +602,7 @@
       state.stream = stream;
       el.liveVideo.srcObject = stream;
       await el.liveVideo.play();
+      syncTorchCapability(stream);
 
       el.cameraIdle.classList.add("hidden");
       el.cameraActiveWrap.classList.remove("hidden");
@@ -573,9 +631,16 @@
     abortController("live");
 
     if (state.stream) {
+      const videoTrack = state.stream.getVideoTracks()[0];
+      if (videoTrack && state.torchOn) {
+        videoTrack.applyConstraints({ advanced: [{ torch: false }] }).catch(() => {});
+      }
       state.stream.getTracks().forEach((t) => t.stop());
       state.stream = null;
     }
+    state.torchSupported = false;
+    state.torchOn = false;
+    updateFlashButtonUI();
 
     el.liveVideo.srcObject = null;
     const ctx = el.overlayCanvas.getContext("2d");
@@ -1265,6 +1330,7 @@
     on(el.imageModal, "click", handleImageModalBackdropClick);
     on(document, "keydown", handleGlobalKeydown);
     on(window, "pagehide", cleanupAllResources);
+    on(el.btnToggleFlash, "click", handleToggleFlash);
   }
 
   init();
