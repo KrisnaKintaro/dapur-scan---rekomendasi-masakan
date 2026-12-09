@@ -1016,14 +1016,45 @@
     openRecipeLoadingModal();
 
     try {
-      const res = await fetch("/api/recipe", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-        signal: controllers.recipe.signal,
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Gagal mendapatkan resep dari Gemini API.");
+      const maxClientRetries = 2; // Ulang otomatis hingga 2x tambahan jika fetch/server gagal
+      let data = null;
+
+      for (let attempt = 0; attempt <= maxClientRetries; attempt++) {
+        try {
+          const res = await fetch("/api/recipe", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+            signal: controllers.recipe.signal,
+          });
+
+          const parsed = await res.json().catch(() => null);
+
+          if (res.ok && parsed && Array.isArray(parsed.resep) && parsed.resep.length > 0) {
+            data = parsed;
+            break;
+          }
+
+          // Jika gagal (termasuk 400 INVALID_ARGUMENT / 500 / 503), ulangi diam-diam
+          if (attempt < maxClientRetries) {
+            await sleepWithSignal(1200 * (attempt + 1), controllers.recipe.signal);
+            continue;
+          }
+
+          throw new Error("RECIPE_BUSY");
+        } catch (reqErr) {
+          // Jika user klik Batalkan / ESC, hentikan retry seketika
+          if (reqErr.name === "AbortError") throw reqErr;
+
+          // Jika gagal fetching (network drop / timeout), ulangi diam-diam
+          if (attempt < maxClientRetries) {
+            await sleepWithSignal(1200 * (attempt + 1), controllers.recipe.signal);
+            continue;
+          }
+
+          throw new Error("RECIPE_BUSY");
+        }
+      }
 
       state.recipeGenerating = false;
       state.recipes = data.resep || [];
@@ -1043,7 +1074,11 @@
       state.recipeGenerating = false;
       closeRecipeLoadingModal();
       if (err.name !== "AbortError") {
-        showToast(err.message, { type: "error", duration: 5000 });
+        // Jangan pernah tampilkan err.message mentah ke user
+        showToast(
+          "Koneksi ke asisten resep sedang padat. Coba tekan Racik Resep sekali lagi ya.",
+          { type: "error", duration: 4500 }
+        );
       }
     } finally {
       setButtonLoading(el.btnGenerateRecipe, false);
@@ -1233,4 +1268,28 @@
   }
 
   init();
+
+  function sleepWithSignal(ms, signal) {
+    return new Promise((resolve, reject) => {
+      if (signal?.aborted) {
+        reject(new DOMException("Aborted", "AbortError"));
+        return;
+      }
+
+      const timerId = setTimeout(() => {
+        if (signal) signal.removeEventListener("abort", handleAbort);
+        resolve();
+      }, ms);
+
+      function handleAbort() {
+        clearTimeout(timerId);
+        reject(new DOMException("Aborted", "AbortError"));
+      }
+
+      if (signal) {
+        signal.addEventListener("abort", handleAbort, { once: true });
+      }
+    });
+  }
+
 })();

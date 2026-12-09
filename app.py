@@ -1,4 +1,5 @@
 import os
+import time
 from dotenv import load_dotenv
 from flask import Flask, jsonify, render_template, request
 
@@ -74,21 +75,36 @@ def detect_image():
 
 @app.route("/api/recipe", methods=["POST"])
 def generate_recipe():
-    """Menerima JSON bahan utama + stok bumbu user -> mengembalikan 3 resep terstruktur."""
+    """Menerima JSON bahan utama + stok bumbu user -> mengembalikan resep terstruktur."""
     payload = request.get_json(silent=True)
     if not payload:
-        return jsonify({"error": "Payload JSON tidak valid."}), 400
+        return jsonify({"error": "Data bahan belum terbaca. Silakan coba lagi."}), 400
 
     bahan_utama = payload.get("bahan_utama", [])
     if not bahan_utama:
         return jsonify({"error": "Minimal harus ada 1 bahan utama untuk membuat resep."}), 400
 
-    try:
-        result = gemini_service.generate_recipes(payload)
-        return jsonify(result)
-    except Exception as exc:
-        return jsonify({"error": str(exc)}), 500
+    max_attempts = 2  # 1x kirim normal + 1x retry otomatis di server
+    last_error = None
 
+    for attempt in range(1, max_attempts + 1):
+        try:
+            result = gemini_service.generate_recipes(payload)
+            if result and result.get("resep"):
+                return jsonify(result)
+            raise ValueError("Respon resep dari AI kosong.")
+        except Exception as exc:
+            last_error = exc
+            # Catat detail error asli HANYA di console/log server (user tidak lihat)
+            app.logger.warning(f"[Gemini Attempt {attempt}/{max_attempts}] Gagal: {exc}")
+            if attempt < max_attempts:
+                time.sleep(1.0)
+
+    app.logger.error(f"[Gemini Final Failure] {last_error}")
+    # Kirim pesan ramah & umum ke frontend tanpa membocorkan error teknis
+    return jsonify({
+        "error": "Asisten resep sedang sibuk, silakan coba tekan tombol Racik Resep sekali lagi."
+    }), 503
 
 @app.route("/api/generate-image", methods=["POST"])
 def generate_dish_image():
