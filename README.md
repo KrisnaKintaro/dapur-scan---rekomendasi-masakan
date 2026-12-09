@@ -27,13 +27,6 @@ Aplikasi web berbasis Flask yang mendeteksi bahan makanan mentah menggunakan **Y
 
 ### 1. Clone Repository
 
-```bash
-git clone https://github.com/USERNAME/NAMA-REPO.git
-cd NAMA-REPO
-```
-
-> Ganti `USERNAME/NAMA-REPO` dengan URL repository GitHub proyek ini.
-
 ### 2. Buat & Aktifkan Virtual Environment
 
 **Windows (PowerShell / CMD):**
@@ -83,15 +76,7 @@ CLOUDFLARE_API_TOKEN=isi_api_token_cloudflare
 FLASK_DEBUG=True
 ```
 
-> **Catatan:** Jangan pernah commit file `.env` ke repository publik. Pastikan `.env` sudah terdaftar di `.gitignore`.
-
-### 5. Pastikan File Model Tersedia
-
-Pastikan file model YOLO berada di folder `models/`:
-- `models/best.pt`
-- `models/best.onnx`
-
-### 6. Jalankan Aplikasi
+### 5. Jalankan Aplikasi
 
 ```bash
 python app.py
