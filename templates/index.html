@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DapurScan — Pindai Bahan & Asisten Masak AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/>
+            <line x1="6" y1="17" x2="18" y2="17"/>
+          </svg>
+        </span>
+        <div>
+          <h1 class="brand-title">DapurScan</h1>
+          <p class="brand-sub">Deteksi YOLO11s & Asisten Resep AI</p>
+        </div>
+      </div>
+
+      <button type="button" id="themeToggle" class="icon-pill-btn" aria-label="Ganti tema tampilan">
+        <span id="themeIcon" class="btn-icon" aria-hidden="true"></span>
+        <span id="themeLabel">Sistem</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="shell workspace">
+    <!-- Hero Strip Ringkas (Tampil di Step 1 untuk memberi konteks & karakter visual) -->
+    <section id="heroBanner" class="hero-banner" aria-label="Pengantar aplikasi">
+      <div class="hero-copy">
+        <span class="hero-kicker">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2a10 10 0 1 0 10 10H12V2z"/>
+            <path d="M21.18 8.02c-1-2.3-2.85-4.17-5.16-5.18"/>
+          </svg>
+          <span>Dari isi kulkas jadi menu siap santap</span>
+        </span>
+        <h2 class="hero-headline">Bingung masak apa hari ini? Arahkan kamera ke bahanmu.</h2>
+        <p class="hero-sub">
+          Cukup pindai bahan mentah yang ada di meja, tandai bumbu dapurmu, lalu biarkan AI meracik resep praktis yang benar-benar bisa langsung kamu eksekusi.
+        </p>
+      </div>
+      <div class="hero-pills" aria-label="9 bahan yang dikenali otomatis">
+        <span class="hero-pills-label">9 Bahan Terdeteksi Otomatis</span>
+        <div class="ingredient-pill-cloud">
+          <span>Bawang Merah</span>
+          <span>Bawang Putih</span>
+          <span>Cabai</span>
+          <span>Kubis</span>
+          <span>Tahu</span>
+          <span>Telur</span>
+          <span>Tempe</span>
+          <span>Tomat</span>
+          <span>Wortel</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Progress Alur 3 Langkah (Bento Pill Stepper) -->
+    <nav class="flow-nav" aria-label="Alur memasak">
+      <button type="button" class="flow-step active" data-step="1">
+        <span class="flow-index" data-step-badge="1">01</span>
+        <span class="flow-text">
+          <strong>Pindai Bahan</strong>
+          <small>Kamera atau foto galeri</small>
+        </span>
+      </button>
+      <button type="button" class="flow-step" data-step="2" disabled>
+        <span class="flow-index" data-step-badge="2">02</span>
+        <span class="flow-text">
+          <strong>Cek Stok Dapur</strong>
+          <small>Koreksi bahan & bumbu</small>
+        </span>
+      </button>
+      <button type="button" class="flow-step" data-step="3" disabled>
+        <span class="flow-index" data-step-badge="3">03</span>
+        <span class="flow-text">
+          <strong>Panduan Masak</strong>
+          <small>Resep & langkah ceklis</small>
+        </span>
+      </button>
+    </nav>
+
+    <!-- ==================== LANGKAH 1: PINDAI BAHAN ==================== -->
+    <section id="step1" class="panel panel-elevated" aria-labelledby="step1Title">
+      <div class="panel-head">
+        <div>
+          <h2 id="step1Title" class="section-title">Pindai Bahan Utama</h2>
+          <p class="section-desc">
+            Pilih mode Live Camera untuk deteksi langsung, atau unggah foto bahan dari galeri.
+          </p>
+        </div>
+
+        <div class="segmented" role="tablist" aria-label="Pilih mode input">
+          <button type="button" class="seg-btn active" data-mode="live" role="tab" aria-selected="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+              <circle cx="12" cy="13" r="3"/>
+            </svg>
+            <span>Live Camera</span>
+          </button>
+          <button type="button" class="seg-btn" data-mode="upload" role="tab" aria-selected="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            <span>Upload Foto</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- MODE LIVE CAMERA -->
+      <div id="liveModePanel" class="mode-block">
+        <div id="cameraDeviceBar" class="device-bar hidden">
+          <label for="cameraSelect" class="device-label">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="23 7 16 12 23 17 23 7"/>
+              <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+            </svg>
+            <span>Sumber Kamera</span>
+          </label>
+          <select id="cameraSelect" class="field-select"></select>
+        </div>
+
+        <div class="viewfinder">
+          <div id="cameraIdle" class="viewfinder-idle">
+            <div class="empty-svg" aria-hidden="true">
+              <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+                <circle cx="12" cy="13" r="3"/>
+              </svg>
+            </div>
+            <h3>Siap memindai meja dapurmu</h3>
+            <p>Letakkan bahan agak terpisah di tempat terang. Kotak deteksi akan muncul real-time sebelum kamu mengambil foto.</p>
+            <button type="button" id="btnStartCamera" class="btn btn-primary">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="5 3 19 12 5 21 5 3"/>
+              </svg>
+              <span>Aktifkan Kamera</span>
+            </button>
+          </div>
+
+          <div id="cameraActiveWrap" class="camera-feed hidden">
+            <video id="liveVideo" autoplay playsinline muted></video>
+            <canvas id="overlayCanvas"></canvas>
+            <div id="livePill" class="feed-pill">
+              <span class="live-dot" aria-hidden="true"></span>
+              <span id="livePillText">Mencari bahan...</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="liveReadout" class="live-readout hidden">
+          <span class="readout-label">Terbaca di frame:</span>
+          <div id="liveBadges" class="tag-list"></div>
+        </div>
+
+        <div id="cameraToolbar" class="sticky-cta-bar hidden">
+          <button type="button" id="btnCapture" class="btn btn-primary btn-grow">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+            <span class="btn-text">Ambil Foto & Lanjut</span>
+          </button>
+          <div class="toolbar-secondary">
+            <button type="button" id="btnCycleCamera" class="btn btn-secondary" title="Ganti kamera berikutnya">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/>
+                <path d="M21 3v5h-5"/>
+                <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/>
+                <path d="M8 16H3v5"/>
+              </svg>
+              <span>Ganti</span>
+            </button>
+            <button type="button" id="btnStopCamera" class="btn btn-danger-ghost" title="Matikan kamera">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+              <span>Tutup</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODE UPLOAD FOTO -->
+      <div id="uploadModePanel" class="mode-block hidden">
+        <label class="dropzone" id="dropzone" for="fileInput">
+          <input type="file" id="fileInput" accept="image/*" hidden />
+          <div id="dropzonePrompt" class="dropzone-prompt">
+            <div class="empty-svg" aria-hidden="true">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                <circle cx="8.5" cy="8.5" r="1.5"/>
+                <polyline points="21 15 16 10 5 21"/>
+              </svg>
+            </div>
+            <strong>Pilih foto bahan dari galeri atau seret ke area ini</strong>
+            <span>Mendukung JPG, PNG, dan WebP. Hindari bahan yang saling menumpuk agar hitungan lebih akurat.</span>
+          </div>
+          <img id="uploadPreview" class="upload-preview hidden" alt="Pratinjau foto bahan" />
+        </label>
+
+        <div class="sticky-cta-bar">
+          <button type="button" id="btnDetectUpload" class="btn btn-primary btn-grow" disabled>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <span class="btn-text">Deteksi Bahan Sekarang</span>
+          </button>
+          <button type="button" id="btnResetUpload" class="btn btn-danger-ghost hidden">
+            Ganti Foto
+          </button>
+        </div>
+      </div>
+
+      <!-- Progressive Disclosure: Pengaturan Sensitivitas Deteksi -->
+      <div class="accordion" data-accordion>
+        <button type="button" class="accordion-trigger" aria-expanded="false">
+          <span class="accordion-title-wrap">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" y1="21" x2="4" y2="14"/>
+              <line x1="4" y1="10" x2="4" y2="3"/>
+              <line x1="12" y1="21" x2="12" y2="12"/>
+              <line x1="12" y1="8" x2="12" y2="3"/>
+              <line x1="20" y1="21" x2="20" y2="16"/>
+              <line x1="20" y1="12" x2="20" y2="3"/>
+              <line x1="1" y1="14" x2="7" y2="14"/>
+              <line x1="9" y1="8" x2="15" y2="8"/>
+              <line x1="17" y1="16" x2="23" y2="16"/>
+            </svg>
+            <span>Pengaturan Lanjutan (Sensitivitas Deteksi)</span>
+          </span>
+          <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </button>
+        <div class="accordion-body">
+          <div class="accordion-inner">
+            <div class="range-setting">
+              <div>
+                <label for="confSlider">Ambang Confidence: <strong id="confValue" class="mono">0.30</strong></label>
+                <p class="hint">Turunkan ke 0.20–0.25 jika bahan kecil seperti cabai terlewat; naikkan ke 0.45 jika muncul deteksi keliru.</p>
+              </div>
+              <input type="range" id="confSlider" min="0.15" max="0.75" step="0.05" value="0.30" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== LANGKAH 2: CEK STOK DAPUR ==================== -->
+    <section id="step2" class="hidden" aria-labelledby="step2Title">
+      <div class="workspace-grid">
+        <!-- Kolom Kiri: Hasil Pindai & Koreksi Bahan -->
+        <div class="panel panel-elevated">
+          <div class="panel-head compact">
+            <div>
+              <h2 id="step2Title" class="section-title">Bahan Utama Terdeteksi</h2>
+              <p id="totalObjekText" class="section-desc"></p>
+            </div>
+            <button type="button" id="btnBackToStep1" class="btn btn-secondary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="15 18 9 12 15 6"/>
+              </svg>
+              <span>Pindai Ulang</span>
+            </button>
+          </div>
+
+          <button type="button" id="btnZoomAnnotated" class="annotated-trigger" title="Klik untuk memperbesar hasil deteksi">
+            <img id="annotatedImage" alt="Hasil kotak deteksi bahan utama" />
+            <span class="zoom-badge">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"/>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                <line x1="11" y1="8" x2="11" y2="14"/>
+                <line x1="8" y1="11" x2="14" y2="11"/>
+              </svg>
+              <span>Perbesar</span>
+            </span>
+          </button>
+
+          <div id="ingredientList" class="ingredient-stack"></div>
+
+          <div class="add-row">
+            <select id="manualIngredientSelect" class="field-select" aria-label="Tambah bahan yang terlewat">
+              <option value="">Tambah bahan yang terlewat...</option>
+              <option value="bawangmerah">Bawang Merah (siung)</option>
+              <option value="bawangputih">Bawang Putih (siung)</option>
+              <option value="cabai">Cabai (buah)</option>
+              <option value="kubis">Kubis (buah)</option>
+              <option value="tahu">Tahu (potong)</option>
+              <option value="telur">Telur (butir)</option>
+              <option value="tempe">Tempe (papan)</option>
+              <option value="tomat">Tomat (buah)</option>
+              <option value="wortel">Wortel (buah)</option>
+            </select>
+            <button type="button" id="btnAddManual" class="btn btn-secondary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19"/>
+                <line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+              <span>Tambah</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Kolom Kanan: Bumbu Sekali Klik & Preferensi -->
+        <div class="panel panel-elevated">
+          <div class="panel-head compact">
+            <div>
+              <h2 class="section-title">Stok Bumbu Dapur</h2>
+              <p class="section-desc">Ketuk bumbu yang tersedia. Bumbu yang nonaktif <strong>tidak akan</strong> dimasukkan ke resep.</p>
+            </div>
+          </div>
+
+          <div id="seasoningGrid" class="seasoning-tiles" role="group" aria-label="Daftar bumbu tersedia"></div>
+
+          <!-- Progressive Disclosure: Takaran Spesifik -->
+          <div class="accordion" data-accordion>
+            <button type="button" class="accordion-trigger" aria-expanded="false">
+              <span class="accordion-title-wrap">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 2v20"/>
+                  <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                </svg>
+                <span>Stok bumbu terbatas? Atur takaran pasti (ml / sdt)</span>
+              </span>
+              <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+            </button>
+            <div class="accordion-body">
+              <div class="accordion-inner">
+                <p class="hint">Secara default bumbu aktif dianggap cukup. Isi angka pasti jika misalnya minyak tinggal 15 ml atau kaldu bubuk tersisa 1 sdt.</p>
+                <div id="seasoningPrecisionList" class="precision-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="field-block">
+            <span class="block-label">Alat Masak Tersedia</span>
+            <div id="toolGroup" class="chip-row">
+              <label class="toggle-chip">
+                <input type="checkbox" value="Kompor & Wajan" checked />
+                <span>Kompor & Wajan</span>
+              </label>
+              <label class="toggle-chip">
+                <input type="checkbox" value="Panci Rebus" />
+                <span>Panci Rebus</span>
+              </label>
+              <label class="toggle-chip">
+                <input type="checkbox" value="Rice Cooker" />
+                <span>Rice Cooker</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="field-block">
+            <span class="block-label">Jumlah Pilihan Resep</span>
+            <div class="segmented small" role="radiogroup" aria-label="Pilih jumlah resep">
+              <button type="button" class="seg-btn count-opt active" data-count="2" aria-pressed="true">2 Resep (Cepat)</button>
+              <button type="button" class="seg-btn count-opt" data-count="3" aria-pressed="false">3 Resep (Variatif)</button>
+            </div>
+          </div>
+
+          <div class="field-block">
+            <label for="extraNote" class="block-label">Catatan Selera (Opsional)</label>
+            <input
+              type="text"
+              id="extraNote"
+              class="field-input"
+              placeholder="Contoh: mau yang berkuah hangat, tidak terlalu pedas, atau masak di bawah 15 menit"
+            />
+          </div>
+
+          <div class="sticky-cta-bar">
+            <button type="button" id="btnGenerateRecipe" class="btn btn-primary btn-grow">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/>
+                <line x1="6" y1="17" x2="18" y2="17"/>
+              </svg>
+              <span class="btn-text">Racik Resep Sekarang</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== LANGKAH 3: PANDUAN MASAK ==================== -->
+    <section id="step3" class="hidden" aria-labelledby="step3Title">
+      <div class="results-bar">
+        <div>
+          <h2 id="step3Title" class="section-title">Rekomendasi Resep Siap Masak</h2>
+          <p id="recipeMetaInfo" class="section-desc">Menyusun rekomendasi berdasarkan stok dapurmu...</p>
+        </div>
+        <div class="results-actions">
+          <button type="button" id="btnEditBumbu" class="btn btn-secondary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 20h9"/>
+              <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+            </svg>
+            <span>Ubah Stok Bumbu</span>
+          </button>
+          <button type="button" id="btnStartOver" class="btn btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+              <circle cx="12" cy="13" r="3"/>
+            </svg>
+            <span>Pindai Bahan Baru</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Kontainer Kartu Resep Asli -->
+      <div id="recipeContainer" class="recipe-stack"></div>
+    </section>
+  </main>
+
+  <!-- ==================== POPUP MODAL: PROSES MERACIK RESEP AI ==================== -->
+  <div id="recipeLoadingModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="loadingModalTitle" aria-describedby="loadingModalDesc">
+    <div class="modal-dialog modal-dialog-loading">
+      <div class="modal-head">
+        <div class="loading-head-badge">
+          <span class="live-dot live-dot-accent" aria-hidden="true"></span>
+          <span>Asisten AI Bekerja</span>
+        </div>
+        <button type="button" id="btnCloseLoadingModal" class="icon-close-btn" aria-label="Batalkan penyusunan resep">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="loading-modal-body">
+        <div class="chef-loader-ring" aria-hidden="true">
+          <svg class="ring-orbit" width="76" height="76" viewBox="0 0 76 76" fill="none">
+            <circle cx="38" cy="38" r="33" stroke="var(--border)" stroke-width="4" />
+            <path d="M38 5a33 33 0 0 1 33 33" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" />
+          </svg>
+          <span class="chef-loader-core">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/>
+              <line x1="6" y1="17" x2="18" y2="17"/>
+            </svg>
+          </span>
+        </div>
+
+        <h3 id="loadingModalTitle" class="loading-modal-title">Silakan tunggu, sedang membuat resep...</h3>
+        <p id="loadingModalDesc" class="loading-modal-desc">
+          AI sedang meracik takaran dan langkah masak paling pas dari bahan dapurmu.
+        </p>
+
+        <!-- Ringkasan bahan yang sedang diolah -->
+        <div id="loadingIngredientChips" class="loading-chip-cloud" aria-label="Bahan yang sedang diproses"></div>
+
+        <!-- Progres Bertahap yang Jelas -->
+        <ol id="loadingStages" class="loading-stages">
+          <li class="loading-stage active" data-stage="0">
+            <span class="stage-dot" aria-hidden="true"></span>
+            <span>Membaca stok bahan utama & bumbu dapur</span>
+          </li>
+          <li class="loading-stage" data-stage="1">
+            <span class="stage-dot" aria-hidden="true"></span>
+            <span>Menyusun komposisi rasa & alat masak yang cocok</span>
+          </li>
+          <li class="loading-stage" data-stage="2">
+            <span class="stage-dot" aria-hidden="true"></span>
+            <span>Menulis langkah memasak yang runtut & siap praktik</span>
+          </li>
+        </ol>
+
+        <div class="loading-modal-footer">
+          <span id="loadingElapsed" class="loading-elapsed mono">Waktu proses: 00:00</span>
+          <button type="button" id="btnCancelRecipe" class="btn btn-danger-ghost">
+            Batalkan
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL LIGHTBOX GAMBAR ==================== -->
+  <div id="imageModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h3 id="modalTitle" class="modal-head-title">Pratinjau Gambar</h3>
+        <button type="button" id="btnCloseModal" class="icon-close-btn" aria-label="Tutup pratinjau">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <img id="modalImage" alt="Gambar diperbesar" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Canvas Snapshot Tersembunyi -->
+  <canvas id="captureCanvas" class="hidden"></canvas>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
